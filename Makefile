@@ -76,3 +76,6 @@ data-check:      ## raw data in data/raw match the manifest (SHA-256); rebuild m
 
 recover:         ## OBSOLETE since the raw data are committed; kept for the record (cloud-container Drive fallback)
 	$(PY) scripts/drive/recover_downloads.py
+
+demo:            ## system demonstration (Gradio): step by step for any 2024 issue hour; needs requirements-demo.txt
+	$(PY) -m demo.app

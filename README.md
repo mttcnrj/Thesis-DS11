@@ -12,6 +12,9 @@ classifiers on the 2024 season, which is opened once.
 * **Specification:** `IMPLEMENTATION_PLAN.md`. Decision IDs (D1–D20), gate IDs (G0–G20) and contradiction IDs
   (C1–C6) from it are used throughout the code, configs and `gates/`.
 * **Handover summary of the build session:** `docs/session_context.md` — start here in a new chat.
+* **System demonstration (branch `demo/gradio-system-demo`):** `make demo` opens a Gradio app that walks through
+  the system step by step for any 2024 hour, from the raw files to the alerts, then the season results
+  (`demo/README.md`).
 * **Data are in the repository:** the raw MMDA and PAGASA Science Garden files (31 MB, 465 files) are committed
   in `data/raw/`, so a clone runs end to end without Google Drive (decision R1). Every notebook and
   `run_phase.py` first checks them against the SHA-256 manifest and, in a fresh clone, rebuilds the generated
@@ -29,9 +32,10 @@ classifiers on the 2024 season, which is opened once.
 | 6 Test evaluation (2024) | `notebooks/06_evaluate.ipynb` / `make phase6` | **done** — 2024 opened once (G18, 11 Nov 2026); H3, H4 |
 | 7 Robustness | `notebooks/07_ablations_walkforward.ipynb` / `make phase7` | **done** — walk-forward, 6 ablations incl. D20, case study, Aviles 2024 |
 | Chapter IV tables | `make report` | **done** — `reports/chapter4/chapter4.md` (28 tables, figures, run time) |
+| System demo | `demo/` / `make demo` | **done** — Gradio, 10 steps; live recomputation checked equal to the recorded 2024 outputs |
 
 Every phase was run on the chosen laptop (D16; RTX 4060, WSL2): Phases 1–4 reproduced the cloud results (F33),
-Notebooks 05–07 produced the final results (F34, F35). Tests: `pytest` → 112 passed, 0 skipped.
+Notebooks 05–07 produced the final results (F34, F35). Tests: `pytest` → 120 passed, 0 skipped (112 pipeline + 8 demo tests; the demo tests need `requirements-demo.txt`).
 
 ### Results (real data; final)
 
@@ -155,10 +159,11 @@ pasig/      config.py gates.py phase1.py … phase7.py      (one orchestrator pe
   eval/     metrics, alerts (D19 equal recall), events, dm_test, bootstrap (Section 10.1), report (Chapter IV)
   local.py  prepare(): raw-data check against the manifest + rebuild of missing local inputs
 notebooks/  01–07 (thin: call pasig, show results, run the phase's tests)
+demo/       core.py (one function per step, reusing pasig), app.py (Gradio interface), README.md
 scripts/    run_phase.py, setup_wsl.sh, record_g0.py, smoke/ (from smoke_tests.zip); sync_drive.py and drive/ only if the
             Drive source files ever change (not needed: the raw data are committed)
-tests/      21 files: raw_data, parsers, time_alignment, qc, splits, gapfill, gates, link, windows, leakage, granger,
-            reproducibility, offsets, same_hours, metrics, events, dm, unseal, walkforward, compute, report
+tests/      22 files: raw_data, parsers, time_alignment, qc, splits, gapfill, gates, link, windows, leakage, granger,
+            reproducibility, offsets, same_hours, metrics, events, dm, unseal, walkforward, compute, report, demo
 data/       raw/ (committed raw files, byte-for-byte), manifest/ (committed); interim/ processed/ (generated, git-ignored)
 runs/       training run folders <stamp>_<tag>_seed<k>/ (git-ignored); runs/rehearsal/ for dry runs
 reports/    tables/ figures/ logs/ compute/ chapter4/ (make report) transparency_log.md

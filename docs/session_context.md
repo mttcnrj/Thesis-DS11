@@ -65,6 +65,7 @@ audit are closed (F36). `make report` writes every Chapter IV table to `reports/
 | 19 | NB06 (once) | G18 passed; H3 partly, H4 partly supported | `4ad1b5a` |
 | 20 | NB07 | walk-forward, 6 ablations, case study, Aviles check | `bdb6eef` |
 | 21 | "Proceed with 2" | `report.py` + `make report`, `setup_wsl.sh`, thresholds leakage test, DM-vs-HAC test (F36); docs updated with the final results (F35) | see git log |
+| 22 | New branch with a Gradio system demo that reflects what the system actually does | branch `demo/gradio-system-demo`: `demo/core.py` + `demo/app.py`, 10 steps (raw → parse → QC → rain → tide → input → forecast → alerts → season results); every step reuses `pasig` code; live recomputation equals the recorded 2024 outputs (0.0 m); the neural models and ridge are the frozen models' recorded outputs (checkpoints stay on the laptop; run live there if their SHA-256 matches); `tests/test_demo.py` | branch `demo/gradio-system-demo` |
 
 ## 4. Environment and how the data were obtained
 
