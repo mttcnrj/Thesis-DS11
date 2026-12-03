@@ -103,6 +103,7 @@ class DemoSystem:
         self.live = self._live_baselines()
         self.recorded = {m: self._recorded(m) for m in RECORDED + LIVE_BASELINES}
         self.check = self._consistency()
+        self.live_note = "disabled (--no-live-models); recorded outputs shown"
         self.neural_live = self._load_checkpoints() if live_models else {}
         self.log("demo ready: " + "; ".join(f"{k}: {v}" for k, v in self.check.items()))
 
@@ -140,9 +141,11 @@ class DemoSystem:
         return out
 
     def _load_checkpoints(self) -> dict:
-        """Frozen checkpoints, only if present (chosen laptop) and byte-identical to the frozen manifest."""
+        """Frozen checkpoints, only if present (chosen laptop), byte-identical to the frozen manifest, and TensorFlow
+        is installed in this venv (optional). Any other case falls back to the recorded outputs and says why."""
+        import importlib.util
         man = json.loads((root() / "configs" / "frozen_manifest.json").read_text())["files"]
-        found = {}
+        verified = []
         for kind in ("hybrid", "lstm"):
             rel = f"artifacts/frozen/{kind}_seed{self.test_seed[kind]}.keras"
             p = root() / rel
@@ -151,11 +154,31 @@ class DemoSystem:
             if _sha256(p) != man.get(rel):
                 self.log(f"{rel} present but its SHA-256 does not match the frozen manifest: not used")
                 continue
+            verified.append((kind, rel, p))
+        if not verified:
+            self.live_note = "no (checkpoints not in the repository; recorded outputs shown)"
+            return {}
+        if importlib.util.find_spec("keras") is None or importlib.util.find_spec("tensorflow") is None:
+            self.live_note = ("no: the checkpoints are present and match the frozen manifest, but TensorFlow is not "
+                              "installed in the demo venv; recorded outputs shown. To run them live: "
+                              "`~/.venv-demo/bin/pip install tensorflow==2.21.0 keras==3.15.1`")
+            self.log("frozen checkpoints verified, but TensorFlow is not installed in this venv: showing the recorded "
+                     "outputs (optional: ~/.venv-demo/bin/pip install tensorflow==2.21.0 keras==3.15.1)")
+            return {}
+        found = {}
+        try:
             import keras
 
             import pasig.models.hybrid  # noqa: F401  (registers the custom layer and losses)
-            found[kind] = keras.models.load_model(p, compile=False)
-            self.log(f"{rel}: hash matches the frozen manifest; will run live")
+            for kind, rel, p in verified:
+                found[kind] = keras.models.load_model(p, compile=False)
+                self.log(f"{rel}: hash matches the frozen manifest; will run live")
+        except Exception as e:                      # e.g. a Keras version that cannot read the checkpoint
+            self.live_note = f"no: the checkpoints could not be loaded ({type(e).__name__}: {e}); recorded outputs shown"
+            self.log("could not load the frozen checkpoints; showing the recorded outputs: " + f"{type(e).__name__}: {e}")
+            return {}
+        self.live_note = (", ".join(found) + " run live from the frozen checkpoints (SHA-256 verified against "
+                          "configs/frozen_manifest.json)")
         return found
 
     # ------------------------------------------------------------------ issue hours
@@ -223,8 +246,7 @@ class DemoSystem:
               f"{len(self.t_index):,} scored issue hours.  \n"
               f"**Startup consistency check (live recomputation vs recorded 2024 outputs):** "
               + "; ".join(f"{MODEL_LABEL.get(k, k)}: {v}" for k, v in self.check.items()) + "  \n"
-              "**Neural models run live:** " + (", ".join(self.neural_live) if self.neural_live else
-                                                 "no (checkpoints not in the repository; recorded outputs shown)"))
+              "**Neural models run live:** " + self.live_note)
         return {"md": md, "gates": gates, "frozen": frozen}
 
     # ------------------------------------------------------------------ step 1: raw data

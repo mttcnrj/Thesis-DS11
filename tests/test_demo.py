@@ -75,3 +75,55 @@ def test_app_builds(system):
     pytest.importorskip("gradio")
     from demo.app import build
     assert build(system) is not None
+
+
+def _fake_frozen(tmp_path, monkeypatch, system, content: bytes | None = None):
+    """A temporary project root whose frozen manifest matches a checkpoint file at the test-seed path."""
+    import shutil
+
+    import demo.core as core
+    (tmp_path / "configs").mkdir()
+    (tmp_path / "artifacts" / "frozen").mkdir(parents=True)
+    shutil.copy(root() / "configs" / "frozen_manifest.json", tmp_path / "configs" / "frozen_manifest.json")
+    rel = f"artifacts/frozen/hybrid_seed{system.test_seed['hybrid']}.keras"
+    p = tmp_path / rel
+    p.write_bytes(content or b"not a real model")
+    man = json.loads((tmp_path / "configs" / "frozen_manifest.json").read_text())
+    monkeypatch.setattr(core, "root", lambda: tmp_path)
+    monkeypatch.setattr(core, "_sha256", lambda q: man["files"][rel] if q == p else "x")
+    return p
+
+
+def test_verified_checkpoints_without_tensorflow_fall_back_to_recorded(system, tmp_path, monkeypatch):
+    """The laptop case: checkpoints present and verified, TensorFlow not in the demo venv -> no crash."""
+    import importlib.util
+    _fake_frozen(tmp_path, monkeypatch, system)
+    real = importlib.util.find_spec
+    monkeypatch.setattr(importlib.util, "find_spec", lambda n, *a: None if n in ("keras", "tensorflow") else real(n, *a))
+    assert system._load_checkpoints() == {}
+    assert "TensorFlow is not installed" in system.live_note
+
+
+def test_unloadable_checkpoint_falls_back_to_recorded(system, tmp_path, monkeypatch):
+    pytest.importorskip("keras")
+    _fake_frozen(tmp_path, monkeypatch, system, b"corrupt")
+    assert system._load_checkpoints() == {}
+    assert "could not be loaded" in system.live_note
+
+
+def test_verified_checkpoint_runs_live(system, tmp_path, monkeypatch):
+    """Mechanism only: a hybrid built with the frozen hyperparameters (untrained) is loaded and run live."""
+    pytest.importorskip("tensorflow")
+    from pasig.models.hybrid import HybridConfig, build_hybrid
+    cfg = HybridConfig(**system.state["hybrid_final"])
+    m = build_hybrid(cfg, system.te["X"]["seq"].shape[1:], system.te["X"]["tab"].shape[1], add_back=system.inp.add_back)
+    src = tmp_path / "model.keras"
+    m.save(src)
+    _fake_frozen(tmp_path, monkeypatch, system, src.read_bytes())
+    live = system._load_checkpoints()
+    assert set(live) == {"hybrid"} and "run live" in system.live_note
+    monkeypatch.setattr(system, "neural_live", live)
+    t, _ = system.parse_time("2024-07-24 04:00")
+    fc = system.forecasts(t)
+    assert fc["hybrid"]["source"].startswith("run live from the frozen checkpoint")
+    assert fc["hybrid"]["pred"].shape == (6,)
