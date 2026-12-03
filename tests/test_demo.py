@@ -127,3 +127,13 @@ def test_verified_checkpoint_runs_live(system, tmp_path, monkeypatch):
     fc = system.forecasts(t)
     assert fc["hybrid"]["source"].startswith("run live from the frozen checkpoint")
     assert fc["hybrid"]["pred"].shape == (6,)
+    al = system.step8_alerts(t)
+    assert "🟢 run live from the frozen checkpoint" in al["md"]
+    assert np.allclose(al["table"]["hybrid forecast (m)"].to_numpy()[:6], fc["hybrid"]["pred"], atol=1e-3)
+
+
+def test_alert_step_says_where_its_numbers_come_from(system):
+    t, _ = system.parse_time("2024-07-24 04:00")
+    md = system.step8_alerts(t)["md"]
+    assert "hybrid forecast and its alerts — 🔵 recorded output of the frozen model" in md   # live_models=False
+    assert "classifier baselines — 🔵 recorded" in md

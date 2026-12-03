@@ -531,6 +531,12 @@ class DemoSystem:
               f"offset per model and level tuned on 2023 and frozen (D11): hybrid "
               f"{off['high_water']['offset_m']:+.2f} m / {off['flood_risk']['offset_m']:+.2f} m. The classifier baselines "
               f"(H4) output a probability against their own frozen threshold.")
+        live = "hybrid" in self.neural_live
+        md += ("  \n**Where the numbers come from:** hybrid forecast and its alerts — "
+               + (f"🟢 {fc['hybrid']['source']} (seed {self.test_seed['hybrid']})" if live
+                  else f"🔵 {fc['hybrid']['source']}")
+               + "; *seeds alerting* — 🔵 recorded outputs of the five frozen seeds (Notebook 06); classifier "
+                 "baselines — 🔵 recorded outputs (`reports/tables/probs_test.parquet`).")
         tt = pd.DataFrame(rows)
         summ = []
         for lv, g in tt.groupby("alert level", sort=False):

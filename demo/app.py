@@ -54,10 +54,18 @@ STEP_TEXT = {
     "forecast": "🔵🟢 **Step 7 — Forecast** for t+1 … t+6. The hybrid and the comparison models, against what the "
                 "river actually did.",
     "alerts": "🔵 **Step 8 — Alerts.** One forecast, two alert levels, frozen trigger offsets (D11); the alert "
-              "classifiers the hybrid is compared with (H4).",
+              "classifiers the hybrid is compared with (H4).",   # 🟢🔵 when the hybrid runs live: see step_text()
     "season": "📊 **Step 9 — How the system did on the whole 2024 test season** (Notebooks 06–07, "
               "`reports/chapter4/`). Results are reported whichever way they fall.",
 }
+
+
+def step_text(system: DemoSystem) -> dict[str, str]:
+    """Step banners; step 8 is marked live when the hybrid runs from its frozen checkpoint."""
+    text = dict(STEP_TEXT)
+    if "hybrid" in system.neural_live:
+        text["alerts"] = text["alerts"].replace("🔵", "🟢🔵", 1)
+    return text
 
 
 def build(system: DemoSystem) -> gr.Blocks:
@@ -66,6 +74,7 @@ def build(system: DemoSystem) -> gr.Blocks:
     by_label = dict(presets)
     default = next((p for p in presets if "Carina" in p[0]), presets[0])
     ov = system.overview()
+    text = step_text(system)
     season = system.step9_season()
     events = [(f"Event {int(e['event'])}: {e['first']:%d %b %Y %H:00}, peak {e['peak_m']:.2f} m"
                + (" (Carina)" if e["carina"] else ""), int(e["event"])) for _, e in system.events.iterrows()]
@@ -81,7 +90,7 @@ def build(system: DemoSystem) -> gr.Blocks:
         with gr.Tabs(selected="overview") as tabs:
             for k, (key, title) in enumerate(STEPS):
                 with gr.Tab(title, id=key):
-                    gr.Markdown(STEP_TEXT[key])
+                    gr.Markdown(text[key])
                     if key == "overview":
                         gr.Markdown(ov["md"])
                         with gr.Row():
