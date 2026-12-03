@@ -1,6 +1,6 @@
 PY ?= python
 
-.PHONY: setup report test test-data lint nb01 nb02 nb03 nb04 nb05 phase1 phase2 phase3 phase4 phase5 rehearsal5 phase6 rehearsal6 nb06 phase7 rehearsal7 nb07 data-check recover smoke
+.PHONY: demo demo-setup setup report test test-data lint nb01 nb02 nb03 nb04 nb05 phase1 phase2 phase3 phase4 phase5 rehearsal5 phase6 rehearsal6 nb06 phase7 rehearsal7 nb07 data-check recover smoke
 
 setup:           ## one-time laptop setup (WSL2 + GPU TensorFlow, docs/laptop_runbook.md section 0); --check only verifies
 	bash scripts/setup_wsl.sh
@@ -77,5 +77,16 @@ data-check:      ## raw data in data/raw match the manifest (SHA-256); rebuild m
 recover:         ## OBSOLETE since the raw data are committed; kept for the record (cloud-container Drive fallback)
 	$(PY) scripts/drive/recover_downloads.py
 
-demo:            ## system demonstration (Gradio): step by step for any 2024 issue hour; needs requirements-demo.txt
-	$(PY) -m demo.app
+# The demo has its own venv: Gradio 5.50 needs pandas < 3 and Pillow < 12, the frozen thesis venv has pandas 3.1.1
+# and Pillow 13.0.0, so installing Gradio there would downgrade them. ~/.venv (the thesis venv) is never touched.
+DEMO_VENV ?= $(HOME)/.venv-demo
+DEMO_BASE_PY ?= $(shell [ -x $(HOME)/.venv/bin/python ] && echo $(HOME)/.venv/bin/python || echo python3)
+
+demo-setup:      ## one-time: build the separate demo venv (Python of ~/.venv, i.e. 3.13) with the project + Gradio
+	$(DEMO_BASE_PY) -m venv $(DEMO_VENV)
+	$(DEMO_VENV)/bin/pip install -q --upgrade pip
+	$(DEMO_VENV)/bin/pip install -e . -r requirements-demo.txt
+
+demo:            ## system demonstration (Gradio) at http://127.0.0.1:7860; run `make demo-setup` once first
+	@[ -x $(DEMO_VENV)/bin/python ] || { echo "no demo venv at $(DEMO_VENV): run 'make demo-setup' first"; exit 1; }
+	$(DEMO_VENV)/bin/python -m demo.app $(DEMO_ARGS)

@@ -12,7 +12,8 @@ classifiers on the 2024 season, which is opened once.
 * **Specification:** `IMPLEMENTATION_PLAN.md`. Decision IDs (D1–D20), gate IDs (G0–G20) and contradiction IDs
   (C1–C6) from it are used throughout the code, configs and `gates/`.
 * **Handover summary of the build session:** `docs/session_context.md` — start here in a new chat.
-* **System demonstration (branch `demo/gradio-system-demo`):** `make demo` opens a Gradio app that walks through
+* **System demonstration (branch `demo/gradio-system-demo`):** `make demo-setup` once (a separate venv: Gradio needs
+  pandas < 3, the thesis venv stays as frozen), then `make demo` opens a Gradio app that walks through
   the system step by step for any 2024 hour, from the raw files to the alerts, then the season results
   (`demo/README.md`).
 * **Data are in the repository:** the raw MMDA and PAGASA Science Garden files (31 MB, 465 files) are committed
@@ -35,7 +36,7 @@ classifiers on the 2024 season, which is opened once.
 | System demo | `demo/` / `make demo` | **done** — Gradio, 10 steps; live recomputation checked equal to the recorded 2024 outputs |
 
 Every phase was run on the chosen laptop (D16; RTX 4060, WSL2): Phases 1–4 reproduced the cloud results (F33),
-Notebooks 05–07 produced the final results (F34, F35). Tests: `pytest` → 120 passed, 0 skipped (112 pipeline + 8 demo tests; the demo tests need `requirements-demo.txt`).
+Notebooks 05–07 produced the final results (F34, F35). Tests: `pytest` → 120 passed, 0 skipped (112 pipeline + 8 demo tests; in the thesis venv, without Gradio, the app-build test is skipped).
 
 ### Results (real data; final)
 

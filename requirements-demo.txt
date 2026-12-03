@@ -1,1 +1,3 @@
+# Demo only (demo/app.py). Install into its OWN venv (`make demo-setup`), never into the thesis venv:
+# gradio 5.50 requires pandas<3 and pillow<12, which would downgrade the frozen thesis environment.
 gradio==5.50.0

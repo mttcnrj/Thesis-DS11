@@ -4,12 +4,21 @@ A step-by-step demonstration of what the forecasting system does, for any issue 
 from the raw MMDA and PAGASA files to the two alerts, followed by the season-wide results.
 
 ```bash
-pip install -e . -r requirements-demo.txt       # in the project venv (Gradio 5.50)
-make demo                                       # = python -m demo.app  ->  http://127.0.0.1:7860
-python -m demo.app --share                      # optional temporary public link
+git switch demo/gradio-system-demo
+make demo-setup        # once: separate venv ~/.venv-demo (Python of ~/.venv) with the project + Gradio, ~1 min
+make demo              # -> http://127.0.0.1:7860 (open it in the Windows browser; WSL2 forwards localhost)
 ```
 
+**Use a separate venv (that is what `make demo-setup` does).** Gradio 5.50 requires pandas < 3 and Pillow < 12;
+the frozen thesis venv (`~/.venv`) has pandas 3.1.1 and Pillow 13.0.0, so installing Gradio there would downgrade
+them. The demo was checked under the demo venv's pandas 2.3.3: the live recomputation still equals the recorded
+2024 outputs (0.0 m) and `tests/test_demo.py` passes.
+
 Startup takes about 10 seconds (first run in a fresh clone: 1–2 minutes more, to rebuild the Phase 1/3 inputs).
+Options: `make demo DEMO_ARGS="--port 7861"`, `DEMO_ARGS="--share"` (temporary public link),
+`DEMO_ARGS="--no-live-models"`. To let the demo run the frozen hybrid and LSTM checkpoints live on the laptop
+(they must be in `artifacts/frozen/` with their manifest SHA-256), add TensorFlow to the demo venv once:
+`~/.venv-demo/bin/pip install tensorflow==2.21.0 keras==3.15.1` (the versions that saved them; CPU is enough).
 Pick a flood-risk event from the list (Carina, 24 Jul 2024, is preselected) or type an hour, press **Run the
 system for this hour**, then follow the tabs **0 → 9** with the *Next step* buttons.
 
